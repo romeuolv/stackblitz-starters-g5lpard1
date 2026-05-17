@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Desafio 125K</title>
+
+    <link rel="manifest" href="manifest.json" />
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+          sans-serif;
+      }
+
+      body {
+        background: #0f172a;
+        color: white;
+        padding: 18px;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: auto;
+      }
+
+      .header {
+        margin-bottom: 25px;
+      }
+
+      .header h1 {
+        font-size: 34px;
+        margin-bottom: 8px;
+      }
+
+      .header p {
+        color: #94a3b8;
+        line-height: 1.4;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+
+      .card {
+        background: #1e293b;
+        border-radius: 22px;
+        padding: 18px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .card small {
+        color: #94a3b8;
+        display: block;
+        margin-bottom: 8px;
+      }
+
+      .card h2 {
+        font-size: 28px;
+      }
+
+      .progress-container {
+        background: #1e293b;
+        border-radius: 22px;
+        padding: 20px;
+        margin-bottom: 22px;
+      }
+
+      .progress-bar {
+        width: 100%;
+        height: 24px;
+        background: #334155;
+        border-radius: 999px;
+        overflow: hidden;
+        margin-top: 12px;
+      }
+
+      .progress {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, #22c55e, #16a34a);
+        transition: 0.3s;
+      }
+
+      .progress-text {
+        margin-top: 10px;
+        color: #cbd5e1;
+      }
+
+      .actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+      }
+
+      button {
+        border: none;
+        border-radius: 16px;
+        padding: 14px 18px;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .btn-random {
+        background: #22c55e;
+        color: white;
+      }
+
+      .btn-reset {
+        background: #ef4444;
+        color: white;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+        gap: 10px;
+      }
+
+      .number {
+        height: 72px;
+        border-radius: 18px;
+        background: #1e293b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        cursor: pointer;
+        transition: 0.2s;
+        user-select: none;
+        border: 2px solid transparent;
+      }
+
+      .number:hover {
+        transform: scale(1.04);
+      }
+
+      .number.checked {
+        background: #22c55e;
+        border-color: #86efac;
+      }
+
+      .footer {
+        text-align: center;
+        margin-top: 28px;
+        color: #64748b;
+        font-size: 14px;
+      }
+
+      .highlight {
+        animation: pulse 0.7s ease;
+      }
+
+      @keyframes pulse {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.12);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>💰 Desafio 125K</h1>
+        <p>
+          Marque um número por dia e deposite o valor correspondente. Meta
+          final: R$ 125.250
+        </p>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <small>Total guardado</small>
+          <h2 id="saved">R$ 0</h2>
+        </div>
+
+        <div class="card">
+          <small>Falta</small>
+          <h2 id="remaining">R$ 125.250</h2>
+        </div>
+
+        <div class="card">
+          <small>Números marcados</small>
+          <h2 id="count">0</h2>
+        </div>
+      </div>
+
+      <div class="progress-container">
+        <strong>Progresso</strong>
+
+        <div class="progress-bar">
+          <div class="progress" id="progress"></div>
+        </div>
+
+        <div class="progress-text" id="percentage">0%</div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-random" onclick="randomNumber()">
+          🎲 Sortear número do dia
+        </button>
+
+        <button class="btn-reset" onclick="resetChallenge()">🗑 Resetar</button>
+      </div>
+
+      <div class="grid" id="grid"></div>
+
+      <div class="footer">Seu progresso é salvo automaticamente ✨</div>
+    </div>
+
+    <script>
+      const TOTAL = 125250;
+
+      const grid = document.getElementById('grid');
+
+      let checked = JSON.parse(localStorage.getItem('desafio125k')) || [];
+
+      for (let i = 1; i <= 500; i++) {
+        const div = document.createElement('div');
+
+        div.classList.add('number');
+
+        div.innerText = i;
+
+        div.dataset.value = i;
+
+        if (checked.includes(i)) {
+          div.classList.add('checked');
+        }
+
+        div.addEventListener('click', () => toggle(i, div));
+
+        grid.appendChild(div);
+      }
+
+      function toggle(value, element) {
+        if (checked.includes(value)) {
+          checked = checked.filter((v) => v !== value);
+
+          element.classList.remove('checked');
+        } else {
+          checked.push(value);
+
+          element.classList.add('checked');
+
+          vibrate();
+        }
+
+        save();
+        update();
+      }
+
+      function update() {
+        const total = checked.reduce((a, b) => a + b, 0);
+
+        const remaining = TOTAL - total;
+
+        const percent = ((total / TOTAL) * 100).toFixed(1);
+
+        document.getElementById('saved').innerText = total.toLocaleString(
+          'pt-BR',
+          {
+            style: 'currency',
+            currency: 'BRL',
+          }
+        );
+
+        document.getElementById('remaining').innerText =
+          remaining.toLocaleString('pt-BR', {
+            style: 'currency',
+            currency: 'BRL',
+          });
+
+        document.getElementById('count').innerText = checked.length;
+
+        document.getElementById('percentage').innerText = percent + '%';
+
+        document.getElementById('progress').style.width = percent + '%';
+      }
+
+      function save() {
+        localStorage.setItem('desafio125k', JSON.stringify(checked));
+      }
+
+      function resetChallenge() {
+        const confirmReset = confirm('Deseja apagar todo o progresso?');
+
+        if (confirmReset) {
+          localStorage.removeItem('desafio125k');
+
+          location.reload();
+        }
+      }
+
+      function randomNumber() {
+        const available = [];
+
+        for (let i = 1; i <= 500; i++) {
+          if (!checked.includes(i)) {
+            available.push(i);
+          }
+        }
+
+        if (available.length === 0) {
+          alert('Parabéns! Você concluiu o desafio 🎉');
+
+          return;
+        }
+
+        const random = available[Math.floor(Math.random() * available.length)];
+
+        const el = [...document.querySelectorAll('.number')].find(
+          (n) => parseInt(n.dataset.value) === random
+        );
+
+        el.classList.add('highlight');
+
+        setTimeout(() => {
+          el.classList.remove('highlight');
+        }, 700);
+
+        el.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+
+        alert('Número sorteado hoje: R$ ' + random);
+      }
+
+      function vibrate() {
+        if (navigator.vibrate) {
+          navigator.vibrate(50);
+        }
+      }
+
+      update();
+    </script>
+  </body>
+</html>
